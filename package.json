@@ -1,0 +1,19 @@
+{
+  "name": "anti-rug-analyzer",
+  "version": "1.0.0",
+  "description": "Contract safety analyzer for Solana & EVM tokens",
+  "main": "api/analyze.js",
+  "scripts": {
+    "dev": "vercel dev",
+    "build": "echo 'Static site'",
+    "start": "vercel dev"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.91.0",
+    "ethers": "^6.10.0",
+    "axios": "^1.6.0"
+  },
+  "devDependencies": {
+    "vercel": "latest"
+  }
+}

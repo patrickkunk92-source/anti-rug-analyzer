@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anti-Rug Analyzer - Scan Contract</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 0;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #00ff88 0%, #00ccff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .search-section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .search-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: block;
+            color: #00ff88;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #00ff88;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.2);
+        }
+
+        .button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #00ff88 0%, #00ccff 100%);
+            color: #000;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .status.loading {
+            display: block;
+            background: rgba(100, 150, 255, 0.1);
+            border: 1px solid rgba(100, 150, 255, 0.3);
+            color: #6496ff;
+        }
+
+        .status.error {
+            display: block;
+            background: rgba(255, 100, 100, 0.1);
+            border: 1px solid rgba(255, 100, 100, 0.3);
+            color: #ff6464;
+        }
+
+        .status.success {
+            display: block;
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            color: #00ff88;
+        }
+
+        .results {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 30px;
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .rating-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .contract-info h2 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .contract-address {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.7);
+            word-break: break-all;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+
+        .rating-badge {
+            display: inline-block;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: center;
+            min-width: 120px;
+        }
+
+        .rating-a { background: #00ff88; color: #000; }
+        .rating-b { background: #ffaa00; color: #000; }
+        .rating-c { background: #ff6b35; color: #fff; }
+        .rating-d { background: #ff3333; color: #fff; }
+        .rating-f { background: #990000; color: #fff; }
+
+        .rating-description {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .checks {
+            margin-top: 30px;
+        }
+
+        .check {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .check.pass {
+            border-left: 4px solid #00ff88;
+        }
+
+        .check.fail {
+            border-left: 4px solid #ff3333;
+        }
+
+        .check.warn {
+            border-left: 4px solid #ffaa00;
+        }
+
+        .check-name {
+            font-weight: 600;
+        }
+
+        .check-status {
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .check-status.pass {
+            color: #00ff88;
+        }
+
+        .check-status.fail {
+            color: #ff3333;
+        }
+
+        .check-status.warn {
+            color: #ffaa00;
+        }
+
+        .badge-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .badge-section h3 {
+            margin-bottom: 15px;
+            color: #00ff88;
+        }
+
+        .embed-code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            overflow-x: auto;
+            cursor: pointer;
+            user-select: all;
+        }
+
+        .embed-code:hover {
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            padding: 20px 0;
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #00ff88;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛡️ Anti-Rug Analyzer</h1>
+            <p class="subtitle">Scan any contract. Know its safety.</p>
+        </header>
+
+        <div class="search-section">
+            <div class="search-row">
+                <div>
+                    <label for="chain">Chain</label>
+                    <select id="chain" onchange="updatePlaceholder()">
+                        <option value="solana">Solana</option>
+                        <option value="base" selected>Base</option>
+                        <option value="ethereum">Ethereum</option>
+                        <option value="polygon">Polygon</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="address">Contract Address</label>
+                    <input 
+                        type="text" 
+                        id="address" 
+                        placeholder="0x6A51818FEBb13a9628e3d75c6e2Fc4166CA614da or Solana address"
+                        onkeypress="if(event.key==='Enter') analyzeContract()"
+                    >
+                </div>
+                <div style="display: flex; align-items: flex-end;">
+                    <button class="button" onclick="analyzeContract()">Analyze</button>
+                </div>
+            </div>
+
+            <div id="status" class="status"></div>
+        </div>
+
+        <div id="results" class="results">
+            <div class="rating-header">
+                <div class="contract-info">
+                    <h2 id="tokenName">Token Name</h2>
+                    <div class="contract-address" id="contractAddress"></div>
+                </div>
+                <div>
+                    <div class="rating-badge" id="ratingBadge">A</div>
+                    <div class="rating-description" id="ratingDesc">Safe Contract</div>
+                </div>
+            </div>
+
+            <div class="checks" id="checksContainer"></div>
+
+            <div class="badge-section">
+                <h3>Share Safety Rating</h3>
+                <p style="margin-bottom: 15px; color: rgba(255, 255, 255, 0.8);">Embed this badge on your site or share in memos:</p>
+                <div class="embed-code" id="embedCode" onclick="copyToClipboard(this)">
+                    &lt;img src="https://anti-rug-analyzer.vercel.app/badge/base/0x..." alt="Anti-Rug Rating"&gt;
+                </div>
+                <p style="margin-top: 10px; font-size: 0.85rem; color: rgba(255, 255, 255, 0.5);">Click to copy</p>
+            </div>
+        </div>
+
+        <footer>
+            <p><a href="/" style="color: #00ccff; text-decoration: none;">← Back</a></p>
+            <p style="margin-top: 20px; font-size: 0.9rem;">Anti-Rug Analyzer • Built for <a href="https://clawdiaos.com" style="color: #00ccff; text-decoration: none;">ClawdiaOS</a></p>
+        </footer>
+    </div>
+
+    <script>
+        function updatePlaceholder() {
+            const chain = document.getElementById('chain').value;
+            const placeholders = {
+                solana: 'EPjFWaobQwUF7QJV3q3gUnKaqomakHhN8XK8Jc1Vkne (USDC)',
+                base: '0x6A51818FEBb13a9628e3d75c6e2Fc4166CA614da (CLAW)',
+                ethereum: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 (USDC)',
+                polygon: '0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174 (USDC)'
+            };
+            document.getElementById('address').placeholder = placeholders[chain];
+        }
+
+        async function analyzeContract() {
+            const chain = document.getElementById('chain').value;
+            const address = document.getElementById('address').value.trim();
+            const status = document.getElementById('status');
+
+            if (!address) {
+                status.className = 'status error';
+                status.textContent = '✕ Please enter a contract address';
+                return;
+            }
+
+            status.className = 'status loading';
+            status.innerHTML = '<span class="spinner"></span>Analyzing contract...';
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chain, address })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const result = await response.json();
+
+                if (result.error) {
+                    status.className = 'status error';
+                    status.textContent = '✕ ' + result.error;
+                    return;
+                }
+
+                displayResults(result);
+                status.className = 'status success';
+                status.textContent = '✓ Analysis complete';
+
+            } catch (error) {
+                console.error('Analysis error:', error);
+                status.className = 'status error';
+                status.textContent = '✕ Analysis failed: ' + error.message;
+            }
+        }
+
+        function displayResults(result) {
+            const results = document.getElementById('results');
+            const rating = result.rating || 'C';
+            const ratingMap = {
+                A: { badge: 'rating-a', desc: 'Safe Contract - No major risks' },
+                B: { badge: 'rating-b', desc: 'Good Contract - Minor concerns' },
+                C: { badge: 'rating-c', desc: 'Fair Contract - Moderate risks' },
+                D: { badge: 'rating-d', desc: 'Risky Contract - Significant concerns' },
+                F: { badge: 'rating-f', desc: 'Dangerous Contract - Do not buy' }
+            };
+
+            document.getElementById('tokenName').textContent = result.name || 'Token';
+            document.getElementById('contractAddress').textContent = result.address;
+            
+            const ratingBadge = document.getElementById('ratingBadge');
+            ratingBadge.textContent = rating;
+            ratingBadge.className = 'rating-badge ' + ratingMap[rating].badge;
+            document.getElementById('ratingDesc').textContent = ratingMap[rating].desc;
+
+            // Display checks
+            const checksContainer = document.getElementById('checksContainer');
+            checksContainer.innerHTML = '';
+
+            if (result.checks && Array.isArray(result.checks)) {
+                result.checks.forEach(check => {
+                    const checkEl = document.createElement('div');
+                    checkEl.className = `check ${check.status}`;
+                    checkEl.innerHTML = `
+                        <span class="check-name">${check.name}</span>
+                        <span class="check-status ${check.status}">
+                            ${check.status === 'pass' ? '✓' : check.status === 'fail' ? '✕' : '⚠'} ${check.result}
+                        </span>
+                    `;
+                    checksContainer.appendChild(checkEl);
+                });
+            }
+
+            // Update embed code
+            document.getElementById('embedCode').textContent = 
+                `<img src="https://anti-rug-analyzer.vercel.app/badge/${result.chain}/${result.address}" alt="Anti-Rug Rating: ${rating}">`;
+
+            results.classList.add('show');
+        }
+
+        function copyToClipboard(elem) {
+            const text = elem.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = elem.textContent;
+                elem.textContent = '✓ Copied!';
+                setTimeout(() => {
+                    elem.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        // Initialize
+        updatePlaceholder();
+    </script>
+</body>
+</html>
