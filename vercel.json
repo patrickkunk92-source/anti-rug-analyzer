@@ -1,26 +1,10 @@
 {
-  "name": "anti-rug-analyzer",
   "version": 2,
-  "buildCommand": "echo 'Static site'",
   "public": true,
   "functions": {
     "api/**/*.js": {
       "runtime": "nodejs18.x"
     }
-  },
-  "routes": [
-    {
-      "src": "/api/(.*)",
-      "dest": "/api/$1"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/$1"
-    }
-  ],
-  "env": {
-    "ETHERSCAN_API_KEY": "@etherscan_api_key",
-    "HELIUS_API_KEY": "@helius_api_key"
   },
   "headers": [
     {
